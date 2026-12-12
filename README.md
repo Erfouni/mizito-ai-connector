@@ -6,6 +6,8 @@
 
 *An MCP server that connects a Mizito workspace to Claude and ChatGPT (read, analyse, and optionally act).*
 
+این کانکتور را تیم [ابرهوش (Abarhoosh)](https://siiran.ir/fa/about) توسعه داده است. برای دیدن یک مثال از ترکیب گفت‌وگوها و وظایف یک پروژه، [نمونهٔ پیگیری کارها در مجلهٔ ابرهوش](https://siiran.ir/fa/magazine/mizito-ai-connector) را بخوانید.
+
 > **راه‌اندازی سریع · Quick setup: [SETUP.md](SETUP.md).** فقط یک دامنه و حساب میزیتوی خودتان لازم است. نصب روی سرور Ubuntu یک دستور است و فقط دامنه و نام کاربری و رمز میزیتو را می‌پرسد. *All you need is a domain and your Mizito account. On an Ubuntu server, one command installs everything:*
 >
 > ```bash
