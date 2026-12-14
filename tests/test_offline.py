@@ -163,6 +163,12 @@ def test_soft_line_breaks() -> None:
     assert _xml_text('<a:br>keep</w:br>tail', r"</a:p>") == "keeptail"
     assert _xml_text('<w:p><w:r><w:t>one</w:t></w:r><w:r><w:cr/></w:r><w:r><w:t>two</w:t></w:r></w:p>',
                      r"</w:p>") == "one\ntwo\n"
+    assert _xml_text('<w:p><w:r><w:t>one</w:t></w:r><w:r><w:cr></w:cr></w:r><w:r><w:t>two</w:t></w:r></w:p>',
+                     r"</w:p>") == "one\ntwo\n"
+    docx_cr = _zip({"word/document.xml": '<w:document><w:body><w:p><w:r><w:t>alpha</w:t></w:r>'
+                                         '<w:r><w:cr></w:cr></w:r><w:r><w:t>beta</w:t></w:r>'
+                                         '<w:r><w:cr/></w:r><w:r><w:t>gamma</w:t></w:r></w:p></w:body></w:document>'})
+    assert extract_text("cr.docx", None, docx_cr) == ("docx", "alpha\nbeta\ngamma\n")
 
 
 def test_xlsx_self_closing_cells_and_rows() -> None:
