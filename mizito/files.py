@@ -12,6 +12,7 @@ import json
 import mimetypes
 import posixpath
 import re
+import xml.etree.ElementTree as ET
 import zipfile
 from typing import Annotated, Any
 
@@ -117,10 +118,37 @@ def _docx(data: bytes) -> str:
         return "\n".join(_xml_text(z.read(n).decode("utf-8", "replace"), r"</w:p>") for n in parts)
 
 
+def _pptx_slide_order(z: zipfile.ZipFile) -> list[str]:
+    try:
+        presentation = ET.fromstring(z.read("ppt/presentation.xml"))
+        relationships = ET.fromstring(z.read("ppt/_rels/presentation.xml.rels"))
+    except (KeyError, ET.ParseError):
+        return []
+
+    parts = {n for n in z.namelist() if re.fullmatch(r"ppt/slides/[^/]+\.xml", n)}
+    targets = {}
+    for rel in relationships.findall("{*}Relationship"):
+        rid, target = rel.get("Id"), rel.get("Target")
+        if rid and target and rel.get("TargetMode") != "External":
+            targets[rid] = posixpath.normpath(posixpath.join("/ppt", target)).lstrip("/")
+
+    slides = []
+    for slide in presentation.findall("{*}sldIdLst/{*}sldId"):
+        # Both Transitional and Strict presentations use r:id, distinct from the numeric id.
+        rid = (slide.get("{http://schemas.openxmlformats.org/officeDocument/2006/relationships}id")
+               or slide.get("{http://purl.oclc.org/ooxml/officeDocument/relationships}id"))
+        if not rid or targets.get(rid) not in parts:
+            return []  # Keep every slide when the order is incomplete.
+        slides.append(targets[rid])
+    return slides
+
+
 def _pptx(data: bytes) -> str:
     with zipfile.ZipFile(io.BytesIO(data)) as z:
-        slides = sorted((n for n in z.namelist() if re.match(r"ppt/slides/slide\d+\.xml$", n)),
-                        key=lambda n: int(re.findall(r"\d+", n)[-1]))
+        slides = _pptx_slide_order(z)
+        if not slides:
+            slides = sorted((n for n in z.namelist() if re.match(r"ppt/slides/slide\d+\.xml$", n)),
+                            key=lambda n: int(re.findall(r"\d+", n)[-1]))
         return "\n\n".join(f"[slide {i}]\n" + _xml_text(z.read(n).decode("utf-8", "replace"), r"</a:p>")
                            for i, n in enumerate(slides, 1))
 
