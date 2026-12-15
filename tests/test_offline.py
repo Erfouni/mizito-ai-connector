@@ -165,10 +165,19 @@ def test_pptx_presentation_order() -> None:
     assert result == ("pptx", "[slide 1]\nOverview\n\n\n[slide 2]\nDetails\n"), result
 
     # An unresolved relationship must not cause the other slide to disappear.
-    parts["ppt/_rels/presentation.xml.rels"] = (
-        '<Relationships><Relationship Id="rId8" Target="slides/slide2.xml"/></Relationships>')
-    result = extract_text("incomplete.pptx", None, _zip(parts))
+    incomplete = {
+        **parts,
+        "ppt/_rels/presentation.xml.rels": '<Relationships><Relationship Id="rId8" Target="slides/slide2.xml"/></Relationships>',
+    }
+    result = extract_text("incomplete.pptx", None, _zip(incomplete))
     assert result == ("pptx", "[slide 1]\nDetails\n\n\n[slide 2]\nOverview\n"), result
+
+    # Metadata with an unsupported or unknown XML encoding must fall back to filename order.
+    for part in ("ppt/presentation.xml", "ppt/_rels/presentation.xml.rels"):
+        for encoding in ("UTF-7", "no-such-codec"):
+            bad_encoding = {**parts, part: f'<?xml version="1.0" encoding="{encoding}"?><root/>'}
+            result = extract_text("bad-encoding.pptx", None, _zip(bad_encoding))
+            assert result == ("pptx", "[slide 1]\nDetails\n\n\n[slide 2]\nOverview\n"), (part, encoding, result)
 
 
 def test_soft_line_breaks() -> None:

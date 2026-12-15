@@ -122,7 +122,7 @@ def _pptx_slide_order(z: zipfile.ZipFile) -> list[str]:
     try:
         presentation = ET.fromstring(z.read("ppt/presentation.xml"))
         relationships = ET.fromstring(z.read("ppt/_rels/presentation.xml.rels"))
-    except (KeyError, ET.ParseError):
+    except (KeyError, ET.ParseError, ValueError, LookupError):
         return []
 
     parts = {n for n in z.namelist() if re.fullmatch(r"ppt/slides/[^/]+\.xml", n)}
