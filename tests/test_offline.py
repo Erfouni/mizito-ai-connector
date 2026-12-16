@@ -148,6 +148,46 @@ def test_extract_text() -> None:
     assert extract_text("h.bin", None, b"\x00\x01")[0] == "binary"
 
 
+def test_pptx_presentation_order() -> None:
+    parts = {
+        "ppt/presentation.xml": '<p:presentation xmlns:p="http://schemas.openxmlformats.org/presentationml/2006/main" '
+                                'xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships">'
+                                '<p:sldIdLst><p:sldId id="257" r:id="rId8"/><p:sldId id="256" r:id="rId5"/>'
+                                '</p:sldIdLst></p:presentation>',
+        "ppt/_rels/presentation.xml.rels": '<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">'
+                                           '<Relationship Id="rId5" Target="slides/slide1.xml"/>'
+                                           '<Relationship Target="/ppt/slides/slide2.xml" Id="rId8"/>'
+                                           '</Relationships>',
+        "ppt/slides/slide1.xml": "<p:sld><a:p><a:r><a:t>Details</a:t></a:r></a:p></p:sld>",
+        "ppt/slides/slide2.xml": "<p:sld><a:p><a:r><a:t>Overview</a:t></a:r></a:p></p:sld>",
+    }
+    result = extract_text("reordered.pptx", None, _zip(parts))
+    assert result == ("pptx", "[slide 1]\nOverview\n\n\n[slide 2]\nDetails\n"), result
+
+    # An unresolved relationship must not cause the other slide to disappear.
+    incomplete = {
+        **parts,
+        "ppt/_rels/presentation.xml.rels": '<Relationships><Relationship Id="rId8" Target="slides/slide2.xml"/></Relationships>',
+    }
+    result = extract_text("incomplete.pptx", None, _zip(incomplete))
+    assert result == ("pptx", "[slide 1]\nDetails\n\n\n[slide 2]\nOverview\n"), result
+
+    # Metadata with an unsupported or unknown XML encoding must fall back to filename order.
+    for part in ("ppt/presentation.xml", "ppt/_rels/presentation.xml.rels"):
+        for encoding in ("UTF-7", "no-such-codec"):
+            bad_encoding = {**parts, part: f'<?xml version="1.0" encoding="{encoding}"?><root/>'}
+            result = extract_text("bad-encoding.pptx", None, _zip(bad_encoding))
+            assert result == ("pptx", "[slide 1]\nDetails\n\n\n[slide 2]\nOverview\n"), (part, encoding, result)
+
+    # Corrupted ordering-metadata ZIP members must fall back to filename order when slides are intact.
+    for part in ("ppt/presentation.xml", "ppt/_rels/presentation.xml.rels"):
+        bad_crc = bytearray(_zip(parts))
+        idx = bad_crc.index(parts[part].encode())
+        bad_crc[idx] ^= 0xFF
+        result = extract_text("bad-crc.pptx", None, bytes(bad_crc))
+        assert result == ("pptx", "[slide 1]\nDetails\n\n\n[slide 2]\nOverview\n"), (part, result)
+
+
 def test_soft_line_breaks() -> None:
     docx = _zip({"word/document.xml": '<w:document><w:body><w:p><w:r><w:t>first</w:t></w:r>'
                                       '<w:r><w:br/></w:r><w:r><w:t>second</w:t></w:r>'
