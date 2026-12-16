@@ -14,6 +14,7 @@ import posixpath
 import re
 import xml.etree.ElementTree as ET
 import zipfile
+import zlib
 from typing import Annotated, Any
 
 from mcp.server.mcpserver import Image
@@ -122,7 +123,7 @@ def _pptx_slide_order(z: zipfile.ZipFile) -> list[str]:
     try:
         presentation = ET.fromstring(z.read("ppt/presentation.xml"))
         relationships = ET.fromstring(z.read("ppt/_rels/presentation.xml.rels"))
-    except (KeyError, ET.ParseError, ValueError, LookupError):
+    except (KeyError, zipfile.BadZipFile, zlib.error, EOFError, ET.ParseError, ValueError, LookupError):
         return []
 
     parts = {n for n in z.namelist() if re.fullmatch(r"ppt/slides/[^/]+\.xml", n)}

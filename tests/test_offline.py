@@ -179,6 +179,14 @@ def test_pptx_presentation_order() -> None:
             result = extract_text("bad-encoding.pptx", None, _zip(bad_encoding))
             assert result == ("pptx", "[slide 1]\nDetails\n\n\n[slide 2]\nOverview\n"), (part, encoding, result)
 
+    # Corrupted ordering-metadata ZIP members must fall back to filename order when slides are intact.
+    for part in ("ppt/presentation.xml", "ppt/_rels/presentation.xml.rels"):
+        bad_crc = bytearray(_zip(parts))
+        idx = bad_crc.index(parts[part].encode())
+        bad_crc[idx] ^= 0xFF
+        result = extract_text("bad-crc.pptx", None, bytes(bad_crc))
+        assert result == ("pptx", "[slide 1]\nDetails\n\n\n[slide 2]\nOverview\n"), (part, result)
+
 
 def test_soft_line_breaks() -> None:
     docx = _zip({"word/document.xml": '<w:document><w:body><w:p><w:r><w:t>first</w:t></w:r>'
