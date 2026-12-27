@@ -38,10 +38,10 @@
 | 🟡 تست‌نشده | ساخته شده ولی عمداً تست نشد، چون روی افراد دیگر یا پروفایل اثر می‌گذاشت |
 
 
-**105 ابزار** در 16 بخش.
+**106 ابزار** در 17 بخش.
 
 
-> جمع: 71 تست‌شده، 21 ساخته‌شده ولی رد‌شده به‌خاطر پلن یا نقش حساب تست، 13 تست‌نشده.
+> جمع: 71 تست‌شده، 21 ساخته‌شده ولی رد‌شده به‌خاطر پلن یا نقش حساب تست، 14 تست‌نشده.
 
 
 ## حساب و میزکار
@@ -160,6 +160,28 @@ Set your custom status text and/or do-not-disturb (مزاحم نشوید) period
 |---|---|---|---|
 | `status_text` | string (اختیاری) |  | Custom status shown next to your name (e.g. «در جلسه»); empty string clears it. |
 | `do_not_disturb_hours` | integer (اختیاری) |  | Mute browser/app notifications for this many hours; 0 turns do-not-disturb off. |
+
+## خواندن گروهی
+
+| ابزار | عنوان | کار | نوع | وضعیت |
+|---|---|---|---|---|
+| [`mizito_batch_get`](#mizito_batch_get) | خواندن گروهی موجودیت‌ها | خواندن گروهی وظیفه، عضو، گفتگو، پروژه، رشته نامه یا یادداشت با حداکثر پنج درخواست هم‌زمان و جداسازی خطای هر شناسه. | خواندنی | 🟡 تست‌نشده |
+
+### mizito_batch_get
+
+**خواندن گروهی موجودیت‌ها** — خواندن گروهی وظیفه، عضو، گفتگو، پروژه، رشته نامه یا یادداشت با حداکثر پنج درخواست هم‌زمان و جداسازی خطای هر شناسه.
+
+```text
+Read many entities of one kind in one call, preserving input order. Supports tasks, workspace members,
+    conversations, projects, letter threads, and personal notes. Up to 50 ids are fetched with at most 5
+    concurrent requests; each item returns either the same details as its single-get tool or an `error` for
+    that id only.
+```
+
+| پارامتر | نوع | لازم | توضیح |
+|---|---|---|---|
+| `kind` | `task` / `user` / `conversation` / `project` / `letter_thread` / `note` | بله | Entity kind to fetch: task, workspace member (user), conversation, project, letter thread, or personal note. |
+| `ids` | list[string] | بله | Entity ids from the matching list tool: task `_id`, member `id`, conversation `id`, project `project_id`, letter `thread`, or personal note `_id`. Empty ids and duplicates are rejected. |
 
 ## گفتگو و پیام
 
